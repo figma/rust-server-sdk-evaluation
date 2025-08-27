@@ -276,6 +276,11 @@ impl VariationOrRollout {
                     context_kind.as_ref().unwrap_or(&Kind::default()),
                 )?;
 
+                // Return None if rollout targets wrong context kind, similar to Malformed
+                if was_missing_context {
+                    return Ok(None);
+                }
+
                 let mut sum = 0.0;
                 for variation in variations {
                     sum += variation.weight / 100_000.0;
@@ -870,5 +875,28 @@ mod tests {
                 variation_index: 2,
                 in_experiment: false,
             });
+    }
+
+    #[test]
+    fn rollout_targeting_wrong_context_kind_returns_none() {
+        const HASH_KEY: &str = "hashKey";
+        const SALT: &str = "saltyA";
+
+        let wv0 = WeightedVariation::new(0, 50_000.0);
+        let wv1 = WeightedVariation::new(1, 50_000.0);
+        let rollout = VariationOrRollout::Rollout {
+            rollout: Rollout {
+                context_kind: Some(Kind::from("organization")),
+                ..Rollout::with_variations(vec![wv0, wv1])
+            },
+        };
+
+        // User context trying to evaluate a rollout targeting organization context
+        let user_context = ContextBuilder::new("userKey").build().unwrap();
+        
+        let result = rollout.variation(HASH_KEY, &user_context, SALT).unwrap();
+        
+        // Should return None when rollout targets wrong context kind
+        assert_that!(result).is_none();
     }
 }

@@ -1548,9 +1548,9 @@ mod tests {
 
         let user_a = ContextBuilder::new("userKeyA").build().unwrap();
         let detail = evaluate(&store, &flag, &user_a, None);
-        assert_that!(detail.value).contains_value(&Bool(false));
-        assert_that!(detail.reason).is_equal_to(Reason::Fallthrough {
-            in_experiment: false,
+        assert_that!(detail.value).is_none();
+        assert_that!(detail.reason).is_equal_to(Reason::Error {
+            error: Error::MalformedFlag,
         })
     }
 
